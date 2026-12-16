@@ -1,0 +1,8 @@
+{
+  "appId": "com.merrywelfare.manager",
+  "appName": "Merry Welfare",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

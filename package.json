@@ -1,0 +1,23 @@
+{
+  "name": "merry-welfare-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local welfare and merry-go records app.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/calculation-tests.js",
+    "build:android-web": "node scripts/build-android-web.js",
+    "android:init": "npm run build:android-web && npx cap add android",
+    "android:sync": "npm run build:android-web && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "dependencies": {
+    "@capacitor/filesystem": "^7.1.8",
+    "@capacitor/share": "^7.0.4"
+  }
+}

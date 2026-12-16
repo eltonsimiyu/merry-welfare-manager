@@ -1,0 +1,14 @@
+node_modules/
+android/.gradle/
+android/app/build/
+android/.idea/
+www/
+
+# Local welfare records, backups, and Android packages stay on this device.
+data/
+merry-welfare-data.json
+*.apk
+
+# Machine-specific and secret configuration.
+.env
+.env.*

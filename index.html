@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
+    <title>Merry Welfare Manager</title>
+    <meta name="theme-color" content="#0f766e" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="local-icons.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body class="locked">
+    <section class="auth-screen" id="authScreen">
+      <form class="auth-card" id="authForm">
+        <div class="brand auth-brand">
+          <span class="brand-mark">MW</span>
+          <div>
+            <h1>Merry Welfare</h1>
+            <p id="authModeText">Create local login</p>
+          </div>
+        </div>
+        <label>Username<input name="username" autocomplete="username" required /></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+        <label id="confirmPasswordLabel">Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" /></label>
+        <button class="primary-button" type="submit" id="authSubmit"><i data-lucide="lock-keyhole"></i><span>Create login</span></button>
+        <p class="auth-note">This login protects records on this browser only. Keep JSON backups for safety.</p>
+      </form>
+    </section>
+
+    <aside class="sidebar app-frame">
+      <div class="brand">
+        <span class="brand-mark">MW</span>
+        <div>
+          <h1>Merry Welfare</h1>
+          <p>Records and monthly reports</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item mobile-main active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+        <button class="nav-item mobile-main" data-view="members"><i data-lucide="users"></i><span>Members</span></button>
+        <button class="nav-item mobile-extra" data-view="member-history"><i data-lucide="file-text"></i><span>Member History</span></button>
+        <button class="nav-item mobile-extra" data-view="exit-management"><i data-lucide="log-out"></i><span>Exit & Settlements</span></button>
+        <button class="nav-item mobile-extra" data-view="welfare"><i data-lucide="hand-coins"></i><span>Welfare</span></button>
+        <button class="nav-item mobile-main" data-view="loans"><i data-lucide="receipt"></i><span>Payments</span></button>
+        <button class="nav-item mobile-extra" data-view="fees"><i data-lucide="badge-dollar-sign"></i><span>Costs</span></button>
+        <button class="nav-item mobile-extra" data-view="merry"><i data-lucide="repeat-2"></i><span>Merry-go</span></button>
+        <button class="nav-item mobile-main" data-view="reports"><i data-lucide="bar-chart-3"></i><span>Reports</span></button>
+        <button class="nav-item mobile-extra" data-view="welfare-detail"><i data-lucide="shield-alert"></i><span>Welfare Detail</span></button>
+        <button class="nav-item mobile-extra" data-view="merry-order"><i data-lucide="list-ordered"></i><span>Payout Order</span></button>
+        <button class="nav-item mobile-extra" data-view="backup"><i data-lucide="database-backup"></i><span>Backup</span></button>
+        <button class="nav-item mobile-more" data-view="more"><i data-lucide="ellipsis"></i><span>More</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <button class="ghost-button" id="changeLogin"><i data-lucide="key-round"></i><span>Change login</span></button>
+        <button class="ghost-button" id="logout"><i data-lucide="log-out"></i><span>Logout</span></button>
+      </div>
+    </aside>
+
+    <main class="shell app-frame">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local group finance tracker</p>
+          <h2 id="viewTitle">Dashboard</h2>
+        </div>
+        <div class="top-actions">
+          <label class="month-filter">
+            <span>Report month</span>
+            <input id="reportMonth" type="month" />
+          </label>
+          <button class="primary-button" id="exportData"><i data-lucide="download"></i><span>Export JSON</span></button>
+          <button class="secondary-button always-show" id="importDataButton" type="button"><i data-lucide="upload"></i><span>Import JSON</span></button>
+          <input id="importDataFile" type="file" accept="application/json,.json" hidden />
+        </div>
+      </header>
+
+      <section class="view active" id="dashboard">
+        <div class="metric-grid" id="dashboardMetrics"></div>
+        <section class="panel quick-panel">
+          <div class="panel-head">
+            <h3>Quick Actions</h3>
+            <span id="backupReminderText"></span>
+          </div>
+          <div class="quick-actions">
+            <button class="secondary-button always-show" type="button" data-quick-view="welfare"><i data-lucide="hand-coins"></i><span>Add welfare payment</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="loans"><i data-lucide="banknote"></i><span>Add loan</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="merry"><i data-lucide="wallet-cards"></i><span>Add merry contribution</span></button>
+            <button class="primary-button" type="button" data-quick-view="backup"><i data-lucide="database-backup"></i><span>Backup records</span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Month-End Checklist</h3>
+            <span id="checklistProgress"></span>
+          </div>
+          <div class="checklist-grid" id="monthChecklist"></div>
+        </section>
+        <section class="chart-panel">
+          <div class="panel-head">
+            <h3>Monthly Movement</h3>
+            <span>Collections, loans, interest, and payouts</span>
+          </div>
+          <div class="bar-chart" id="monthlyChart"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Financial Trends</h3>
+              <span id="kpiPeriodLabel">KPI dashboard</span>
+            </div>
+            <div class="segmented-control" id="kpiPeriodControls">
+              <button class="active" type="button" data-kpi-period="6">6 months</button>
+              <button type="button" data-kpi-period="12">12 months</button>
+              <button type="button" data-kpi-period="all">All time</button>
+            </div>
+          </div>
+          <div class="metric-grid kpi-metrics" id="financialKpiMetrics"></div>
+          <div class="cash-position" id="cashPositionVisual"></div>
+          <div class="kpi-chart-grid">
+            <section>
+              <h4>Money In vs Money Out</h4>
+              <div class="mini-trend-chart" id="moneyInOutChart"></div>
+            </section>
+            <section>
+              <h4>Monthly Contributions</h4>
+              <div class="mini-trend-chart" id="monthlyContributionsChart"></div>
+            </section>
+            <section>
+              <h4>Loans Issued vs Repaid</h4>
+              <div class="mini-trend-chart" id="loanFlowChart"></div>
+            </section>
+            <section>
+              <h4>Outstanding Loan Balance</h4>
+              <div class="mini-trend-chart" id="outstandingLoanChart"></div>
+            </section>
+            <section>
+              <h4>Welfare Fund Trend</h4>
+              <div class="mini-trend-chart" id="welfareFundTrendChart"></div>
+            </section>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Financial Alerts</h3>
+            <span id="financialAlertCount"></span>
+          </div>
+          <div class="alert-list" id="financialAlerts"></div>
+        </section>
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>This Month Welfare</h3>
+              <span id="welfareMonthLabel"></span>
+            </div>
+            <div class="report-table-wrap">
+              <table>
+                <tbody id="welfareSummaryRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>This Month Merry-go</h3>
+              <span id="merryMonthLabel"></span>
+            </div>
+            <div class="report-table-wrap">
+              <table>
+                <tbody id="merrySummaryRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="members">
+        <div class="grid-two">
+          <form class="panel form-grid" id="memberForm">
+            <div class="panel-head">
+              <h3>Add Member</h3>
+              <i data-lucide="user-plus"></i>
+            </div>
+            <label>Name<input name="name" required placeholder="e.g. Mary Wanjiku" /></label>
+          <label>Phone<input name="phone" placeholder="0712 000 000" /></label>
+          <label>Joined<input name="joined" type="date" required /></label>
+          <label class="check-row"><input name="registered" type="checkbox" checked /> Registered?</label>
+          <label id="registrationMonthLabel">Registration month<input name="registrationMonth" type="month" /></label>
+          <label>Contribution start month<input name="contributionStartMonth" type="month" required /></label>
+          <label class="check-row"><input name="welfareMember" type="checkbox" checked /> Welfare member</label>
+          <label class="check-row"><input name="merryMember" type="checkbox" checked /> Merry-go member</label>
+          <input name="memberId" type="hidden" />
+          <div class="form-actions">
+            <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="memberSubmitText">Save member</span></button>
+            <button class="secondary-button" type="button" id="cancelMemberEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+          </div>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Members</h3>
+              <div class="panel-head-actions">
+                <span id="memberCount"></span>
+                <button class="mini-button" id="toggleMembersList" type="button"><i data-lucide="chevrons-up"></i><span>Hide list</span></button>
+              </div>
+            </div>
+            <div class="panel-tools search-tools">
+              <label class="search-field"><i data-lucide="search"></i><input id="memberSearch" placeholder="Search members" /></label>
+              <label class="check-row compact-check"><input id="showArchivedMembers" type="checkbox" /> Show archived too</label>
+            </div>
+            <div class="members-list-body" id="membersListBody">
+              <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Phone</th><th>Joined</th><th>Groups</th><th>Registration</th><th>Contribution Start</th><th></th></tr></thead>
+                <tbody id="membersTable"></tbody>
+              </table>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="panel all-contribution-panel" id="allContributionPanel">
+          <div class="panel-head">
+            <div>
+              <h3>All Members Contribution Register</h3>
+              <span id="allContributionLabel">All active welfare members</span>
+            </div>
+            <div class="panel-tools">
+              <label class="mini-filter">Year<select id="allContributionYear"></select></label>
+              <label class="mini-filter">Month<select id="allContributionMonth"></select></label>
+            </div>
+          </div>
+          <div class="statement-filter-total" id="allContributionTotals"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th>Registration</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Balance/Deficit</th><th>Status</th></tr></thead>
+              <tbody id="allContributionTable"></tbody>
+            </table>
+          </div>
+          <div class="compressed-register-head">
+            <strong>Year view</strong>
+            <button class="mini-button" id="toggleContributionYearGrid" type="button"><i data-lucide="table"></i><span>Show year grid</span></button>
+          </div>
+          <div class="table-wrap month-register-wrap compact-year-register" id="contributionYearGrid" hidden>
+            <table>
+              <thead id="allContributionMonthsHead"></thead>
+              <tbody id="allContributionMonthsTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="member-history">
+        <section class="panel member-statement-panel" id="memberStatementPanel">
+          <div class="panel-head">
+            <div>
+              <h3>Member Financial History</h3>
+              <span id="memberStatementSubtitle">Individual contribution register and balances</span>
+            </div>
+            <div class="panel-tools">
+              <label class="mini-filter">Member<select id="statementMemberSelect"></select></label>
+              <label class="mini-filter">Year<select id="statementYearFilter"></select></label>
+              <label class="mini-filter">Month<select id="statementMonthFilter"></select></label>
+            </div>
+          </div>
+          <div class="metric-grid statement-metrics" id="memberStatementMetrics"></div>
+          <div class="member-profile-summary" id="memberProfileSummary"></div>
+          <div class="statement-filter-total" id="memberStatementFilterTotal"></div>
+          <div class="statement-status-grid" id="memberStatementCalendar"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Month</th><th>Description</th><th class="num">Amount</th><th>Reference</th><th>Status</th></tr></thead>
+              <tbody id="memberStatementTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="exit-management">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Exited Members &amp; Recovery</h3>
+              <span>Review settlements, remaining recovery, and final outcomes</span>
+            </div>
+            <i data-lucide="log-out"></i>
+          </div>
+          <div class="metric-grid statement-metrics" id="exitManagementMetrics"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th>Exit</th><th>Settlement</th><th class="num">Contract debt</th><th class="num">Set off</th><th class="num">Written off</th><th class="num">Recoverable</th><th>Outcome</th><th></th></tr></thead>
+              <tbody id="exitedMembersTable"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel member-exit-policy-panel">
+          <div class="panel-head">
+            <div>
+              <h3>Exit &amp; Settlement Rules</h3>
+              <span>Default policy used when a welfare member leaves</span>
+            </div>
+            <i data-lucide="shield-check"></i>
+          </div>
+          <form class="form-grid" id="memberExitPolicyForm">
+            <label>Default welfare exit option
+              <select name="memberExitRefundPolicy">
+                <option value="no-refund">No refund of welfare contributions</option>
+                <option value="contributions-only">Return recorded monthly contributions only</option>
+                <option value="contributions-after-debt">Set off monthly contributions against loan debt first</option>
+                <option value="all-welfare-payments">Exceptional return of registration plus monthly contributions</option>
+                <option value="all-welfare-payments-after-debt">Exceptional set-off of registration plus monthly contributions against loan</option>
+                <option value="savings-only">Refund separately tracked savings or shares only</option>
+                <option value="surplus-share">Consider an audited non-interest surplus share</option>
+                <option value="exceptional-review">Exceptional contribution return by approval</option>
+              </select>
+            </label>
+            <label>Notice period in months<input name="memberExitNoticeMonths" type="number" min="0" step="1" value="0" /></label>
+            <label>Default interest option
+              <select name="memberExitInterestSharePolicy">
+                <option value="none">No interest benefit on exit</option>
+                <option value="individual-interest-divided">Member's paid interest divided by welfare members</option>
+              </select>
+            </label>
+            <label>Default interest timing
+              <select name="memberExitInterestShareCutoff">
+                <option value="final-contribution-month">Interest paid through the final contribution month</option>
+                <option value="settlement-date">Interest paid through the settlement date</option>
+              </select>
+            </label>
+            <label>Approval requirement<input name="memberExitApproval" required placeholder="e.g. Committee approval" /></label>
+            <label class="wide">Exit clause / local rules<textarea name="memberExitClause" rows="8" placeholder="Record the group rule for exits, settlement, interest benefit, default recovery, and any approved write-off."></textarea></label>
+            <div class="exit-policy-hint wide" id="memberExitPolicyHint"></div>
+            <div class="form-actions">
+              <button class="secondary-button always-show" type="button" id="loadStandardExitClause"><i data-lucide="book-open-check"></i><span>Load suggested clause</span></button>
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span>Save exit clause</span></button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="welfare">
+        <div class="grid-two">
+          <form class="panel form-grid" id="welfareForm">
+            <div class="panel-head">
+              <h3>Record Welfare Payment</h3>
+              <i data-lucide="coins"></i>
+            </div>
+            <label>Member<select name="memberId" required></select></label>
+            <label>Type<select name="type">
+              <option value="monthly">Monthly contribution</option>
+              <option value="registration">Registration fee</option>
+              <option value="other">Other welfare income</option>
+            </select></label>
+            <label>Amount<input name="amount" type="number" min="1" value="500" required /></label>
+            <label>Date<input name="date" type="date" required /></label>
+            <label class="wide">Note<input name="note" placeholder="Receipt no, Mpesa code, remarks" /></label>
+            <input name="entryId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="welfareSubmitText">Add payment</span></button>
+              <button class="secondary-button" type="button" id="cancelWelfareEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Welfare Ledger</h3>
+              <div class="panel-tools">
+                <label class="search-field mini-search"><i data-lucide="search"></i><input id="welfareSearch" placeholder="Search" /></label>
+                <label class="mini-filter">Month<input id="welfareFilterMonth" type="month" /></label>
+                <button class="icon-button" id="clearWelfareFilter" type="button" title="Show all welfare records"><i data-lucide="list-filter"></i></button>
+                <button class="icon-button" id="exportWelfareCsv" title="Export welfare file"><i data-lucide="file-down"></i></button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Member</th><th>Type</th><th class="num">Amount</th><th></th></tr></thead>
+                <tbody id="welfareTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="welfare-detail">
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Welfare Member Deficits</h3>
+              <span>Registration and monthly contribution gaps</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Member</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Deficit</th><th>Status</th></tr></thead>
+                <tbody id="welfareDeficitTable"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Loan Repayment Watch</h3>
+              <span>Open, overdue, grace, double interest</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Member</th><th>Due</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Pending</th><th>Status</th></tr></thead>
+                <tbody id="loanWatchTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="loans">
+        <div class="grid-two">
+          <form class="panel form-grid" id="loanForm">
+            <div class="panel-head">
+              <h3>Give Loan</h3>
+              <i data-lucide="banknote"></i>
+            </div>
+            <label>Member<select name="memberId" required></select></label>
+            <label>Loan type<select name="type">
+              <option value="standard">Standard Interest Loan</option>
+              <option value="interestFree">Interest-Free Loan</option>
+              <option value="emergency">Emergency Loan</option>
+              <option value="custom">Custom Loan</option>
+            </select></label>
+            <label>Principal<input name="principal" type="number" min="1" value="1000" required /></label>
+            <label>Interest rate %<input name="interestRatePercent" type="number" min="0" max="100" step="0.1" value="20" required /></label>
+            <label>M-Pesa send cost<input name="transactionCost" type="number" min="0" value="13" required /></label>
+            <label>Issued<input name="issued" type="date" required /></label>
+            <label>Due date<input name="due" type="date" required /></label>
+            <label>Kit reserve %<input name="reservePercent" type="number" min="0" max="100" step="1" value="25" required /></label>
+            <label>Max welfare funds lent %<input name="maxLendingPercent" type="number" min="0" max="100" step="1" value="70" required /></label>
+            <label>Max member exposure %<input name="maxMemberExposurePercent" type="number" min="0" max="100" step="1" value="35" required /></label>
+            <label>Additional group loan cap<input name="maxIndividualLoanAmount" type="number" min="1" value="50000" required /></label>
+            <label class="check-row"><input name="graceRequested" type="checkbox" /> 10-day grace requested</label>
+            <p class="wide reserve-status" id="loanReserveStatus"></p>
+            <div class="wide loan-decision" id="loanDecisionSupport"></div>
+            <label class="wide">Purpose<input name="purpose" placeholder="e.g. School fees, emergency, business" /></label>
+            <label class="wide">Approval information<input name="approvalInfo" placeholder="Committee minute, approver, or reference" /></label>
+            <label class="wide">Notes<input name="note" placeholder="Additional remarks" /></label>
+            <input name="loanId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="loanSubmitText">Add loan</span></button>
+              <button class="secondary-button" type="button" id="cancelLoanEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+          <form class="panel form-grid" id="loanPaymentForm">
+            <div class="panel-head">
+              <h3>Record Loan Payment</h3>
+              <i data-lucide="badge-dollar-sign"></i>
+            </div>
+            <label>Loan<select name="loanId" required></select></label>
+            <label>Principal paid<input name="principalPaid" type="number" min="0" value="0" required /></label>
+            <label>Interest paid<input name="interestPaid" type="number" min="0" value="0" required /></label>
+            <label>Date<input name="date" type="date" required /></label>
+            <div class="wide loan-payment-assist" id="loanPaymentAssist">
+              <div id="loanPaymentBalance"></div>
+              <label>Amount received<input name="receivedAmount" type="number" min="0" step="1" placeholder="0" /></label>
+              <label>Apply amount to<select name="allocationOrder"><option value="principal-first">Principal first</option><option value="interest-first">Interest first</option></select></label>
+              <div class="loan-payment-actions">
+                <button class="secondary-button always-show" type="button" id="applyPartialLoanPayment"><i data-lucide="split"></i><span>Apply amount</span></button>
+                <button class="secondary-button always-show" type="button" id="settleSelectedLoan"><i data-lucide="badge-check"></i><span>Settle full balance</span></button>
+              </div>
+            </div>
+            <input name="paymentId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="loanPaymentSubmitText">Save payment</span></button>
+              <button class="secondary-button" type="button" id="cancelLoanPaymentEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+        </div>
+        <section class="panel">
+            <div class="panel-head">
+            <h3>Loan Book</h3>
+            <div class="panel-tools">
+              <label class="search-field mini-search"><i data-lucide="search"></i><input id="loanSearch" placeholder="Search" /></label>
+              <label class="mini-filter">Month<input id="loanFilterMonth" type="month" /></label>
+              <button class="icon-button" id="clearLoanFilter" type="button" title="Show all loans"><i data-lucide="list-filter"></i></button>
+              <button class="icon-button" id="exportLoansCsv" title="Export loans file"><i data-lucide="file-down"></i></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th>Type</th><th>Issued</th><th>Due</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">M-Pesa fee</th><th class="num">Paid</th><th>Status</th><th></th></tr></thead>
+              <tbody id="loansTable"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Loan Payments</h3>
+            <span id="loanPaymentFilterLabel">Principal and interest receipts</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Loan</th><th class="num">Principal</th><th class="num">Interest</th><th></th></tr></thead>
+              <tbody id="loanPaymentsTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="fees">
+        <div class="grid-two">
+          <form class="panel form-grid" id="transactionCostForm">
+            <div class="panel-head">
+              <h3>Record Transaction Cost</h3>
+              <i data-lucide="badge-dollar-sign"></i>
+            </div>
+            <label>Member<select name="memberId" required></select></label>
+            <label>Cost amount<input name="amount" type="number" min="1" value="13" required /></label>
+            <label>Date<input name="date" type="date" required /></label>
+            <label>Status<select name="status"><option value="pending">Pending</option><option value="paid">Paid</option></select></label>
+            <label class="wide">Note<input name="note" placeholder="M-Pesa send cost, bank fee, remarks" /></label>
+            <input name="costId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="transactionCostSubmitText">Save cost</span></button>
+              <button class="secondary-button" type="button" id="cancelTransactionCostEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Transaction Cost Summary</h3>
+              <span id="feeSummaryLabel"></span>
+            </div>
+            <div class="report-table-wrap">
+              <table>
+                <tbody id="feeSummaryRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Transaction Costs</h3>
+            <div class="panel-tools">
+              <label class="search-field mini-search"><i data-lucide="search"></i><input id="feeSearch" placeholder="Search" /></label>
+              <label class="mini-filter">Member<select id="feeMemberFilter"></select></label>
+              <label class="mini-filter">Month<input id="feeFilterMonth" type="month" /></label>
+              <button class="icon-button" id="clearFeeFilter" type="button" title="Show all transaction fees"><i data-lucide="list-filter"></i></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Member</th><th>Details</th><th class="num">Cost</th><th class="num">Paid</th><th class="num">Pending</th><th>Status</th><th></th></tr></thead>
+              <tbody id="feeTable"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Member Pending Summary</h3>
+            <span>Separate from welfare and merry-go totals</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th class="num">Total costs</th><th class="num">Paid</th><th class="num">Pending</th><th>Status</th><th></th></tr></thead>
+              <tbody id="feePaymentsTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="merry">
+        <div class="grid-two">
+          <form class="panel form-grid" id="merryContributionForm">
+            <div class="panel-head">
+              <h3>Record Merry-go Contribution</h3>
+              <i data-lucide="wallet-cards"></i>
+            </div>
+            <label>Member<select name="memberId" required></select></label>
+            <label>Amount<input name="amount" type="number" min="1" value="2000" required /></label>
+            <label>Month<input name="month" type="month" required /></label>
+            <label class="check-row"><input name="required" type="checkbox" /> Required after receiving payout</label>
+            <input name="entryId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="merryContributionSubmitText">Add contribution</span></button>
+              <button class="secondary-button" type="button" id="cancelMerryContributionEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+          <form class="panel form-grid" id="merryPayoutForm">
+            <div class="panel-head">
+              <h3>Record Merry-go Payout</h3>
+              <i data-lucide="circle-dollar-sign"></i>
+            </div>
+            <label>Receiver<select name="memberId" required></select></label>
+            <label>Amount received<input name="amount" type="number" min="1" value="0" required /></label>
+            <label>Month<input name="month" type="month" required /></label>
+            <label>Payout order<input name="order" type="number" min="1" placeholder="e.g. 3" /></label>
+            <label>Reference<input name="reference" placeholder="Meeting or batch reference" /></label>
+            <label class="wide">Note<input name="note" placeholder="Cycle, meeting, or payout details" /></label>
+            <input name="entryId" type="hidden" />
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span id="merryPayoutSubmitText">Save payout</span></button>
+              <button class="secondary-button" type="button" id="cancelMerryPayoutEdit"><i data-lucide="x"></i><span>Cancel edit</span></button>
+            </div>
+          </form>
+        </div>
+        <section class="panel merry-batch-panel">
+          <div class="panel-head">
+            <h3>Batch Payout</h3>
+            <span id="merryNextPayout"></span>
+          </div>
+          <div class="merry-batch-controls">
+            <label>Month<input id="merryBatchMonth" type="month" required /></label>
+            <label>Batch reference<input id="merryBatchReference" placeholder="Optional reference" /></label>
+            <button class="secondary-button always-show" id="useNextMerryPayout" type="button"><i data-lucide="user-check"></i><span>Use next recipient</span></button>
+          </div>
+          <div class="merry-batch-slots" id="merryBatchSlots"></div>
+          <div class="form-actions">
+            <button class="primary-button" id="saveMerryPayoutBatch" type="button"><i data-lucide="save"></i><span>Record selected payouts</span></button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Merry-go Records</h3>
+            <div class="panel-tools">
+              <label class="search-field mini-search"><i data-lucide="search"></i><input id="merrySearch" placeholder="Search" /></label>
+              <label class="mini-filter">Month<input id="merryFilterMonth" type="month" /></label>
+              <button class="icon-button" id="clearMerryFilter" type="button" title="Show all merry-go records"><i data-lucide="list-filter"></i></button>
+              <button class="icon-button" id="exportMerryCsv" title="Export merry-go file"><i data-lucide="file-down"></i></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Month</th><th>Member</th><th>Record</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+              <tbody id="merryTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="merry-order">
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Payout Order</h3>
+              <span id="merryCycleLabel">Who has received and who is next</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Order</th><th>Member</th><th>Month</th><th class="num">Amount</th><th>Status</th></tr></thead>
+                <tbody id="payoutOrderTable"></tbody>
+              </table>
+            </div>
+          </section>
+          <form class="panel form-grid" id="merryOrderForm">
+            <div class="panel-head">
+              <div>
+                <h3>Edit Payout Cycle</h3>
+                <span>One member per line, in receiving order</span>
+              </div>
+              <i data-lucide="list-ordered"></i>
+            </div>
+            <label class="wide">Payout order<textarea name="order" rows="8" placeholder="levy&#10;elton&#10;doreen"></textarea></label>
+            <label>Cycle start month<input name="cycleStartMonth" type="month" /></label>
+            <div class="form-actions">
+              <button class="primary-button" type="submit"><i data-lucide="save"></i><span>Save order</span></button>
+              <button class="secondary-button always-show" type="button" id="startMerryCycle"><i data-lucide="repeat-2"></i><span>Start new cycle</span></button>
+            </div>
+          </form>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Required Merry-go Pending</h3>
+              <span>Only members obligated by received payouts</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Member</th><th>Basis</th><th class="num">Expected</th><th class="num">Paid</th><th class="num">Pending</th></tr></thead>
+                <tbody id="merryRequiredPendingTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="reports">
+        <section class="panel simple-report">
+          <div class="panel-head">
+            <h3>Simple View</h3>
+            <span id="simpleReportLabel"></span>
+          </div>
+          <div class="metric-grid simple-metrics" id="simpleReportMetrics"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Financial Position Check</h3>
+            <span id="financialReconciliationWarnings"></span>
+          </div>
+          <div class="report-table-wrap">
+            <table>
+              <tbody id="financialReconciliationRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Welfare Monthly Report</h3>
+              <button class="icon-button" id="exportReportCsv" title="Export report file"><i data-lucide="file-spreadsheet"></i></button>
+            </div>
+            <div class="report-table-wrap">
+              <table>
+                <tbody id="reportWelfareRows"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Merry-go Monthly Report</h3>
+              <i data-lucide="clipboard-list"></i>
+            </div>
+            <div class="report-table-wrap">
+              <table>
+                <tbody id="reportMerryRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Range Report</h3>
+            <button class="icon-button" id="exportRangeReportCsv" title="Export range report file"><i data-lucide="file-spreadsheet"></i></button>
+          </div>
+          <div class="range-controls">
+            <label>From month<input id="rangeStartMonth" type="month" /></label>
+            <label>To month<input id="rangeEndMonth" type="month" /></label>
+          </div>
+          <div class="report-table-wrap">
+            <table>
+              <tbody id="rangeReportRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Pending Balances</h3>
+            <span>Loans and merry-go obligations</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th>Area</th><th>Details</th><th class="num">Pending</th></tr></thead>
+              <tbody id="pendingTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="backup">
+        <div class="split">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Backup and Restore</h3>
+                <span id="backupStatusText">Keep a copy outside the phone</span>
+              </div>
+              <i data-lucide="database-backup"></i>
+            </div>
+            <div class="backup-actions">
+              <button class="primary-button" id="backupExport" type="button"><i data-lucide="download"></i><span>Export backup</span></button>
+              <button class="secondary-button always-show" id="backupImport" type="button"><i data-lucide="upload"></i><span>Import backup</span></button>
+            </div>
+            <p class="action-note">On Android, choose Files, Drive, WhatsApp, or another place. If you cancel, no backup is saved outside the app.</p>
+            <div class="backup-summary" id="backupSummary"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Update Notes</h3>
+              <span>Data stays on this device</span>
+            </div>
+            <div class="note-list">
+              <p>Installing an update APK over the existing app keeps records because the app ID is unchanged.</p>
+              <p>Uninstalling the app can remove phone records. Export a JSON backup before major changes.</p>
+              <p>Backup files include records and settings, but not your login password.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="more">
+        <section class="panel constitution-panel">
+          <div class="panel-head">
+            <div>
+              <h3>Group Constitution</h3>
+              <span id="constitutionStatus">Built-in constitution</span>
+            </div>
+            <div class="panel-tools">
+              <button class="icon-button" type="button" id="downloadConstitutionPdf" title="Download PDF"><i data-lucide="file-down"></i></button>
+              <button class="icon-button" type="button" id="downloadConstitutionDocx" title="Download Word document"><i data-lucide="file-text"></i></button>
+              <button class="icon-button" type="button" id="editConstitution" title="Edit constitution"><i data-lucide="pencil"></i></button>
+            </div>
+          </div>
+          <form id="constitutionForm" class="constitution-form">
+            <label>Constitution text<textarea name="constitutionText" readonly spellcheck="true"></textarea></label>
+            <div class="form-actions">
+              <button class="primary-button" type="submit" id="saveConstitution" hidden><i data-lucide="save"></i><span>Save constitution</span></button>
+              <button class="secondary-button always-show" type="button" id="restoreConstitution" title="Restore built-in constitution"><i data-lucide="rotate-ccw"></i><span>Restore built-in</span></button>
+            </div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h3>More</h3>
+            <span>Less common tools and detailed checks</span>
+          </div>
+          <div class="more-grid">
+            <button class="secondary-button always-show" type="button" data-quick-view="backup"><i data-lucide="database-backup"></i><span>Backup records</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="welfare"><i data-lucide="hand-coins"></i><span>Welfare payments</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="fees"><i data-lucide="badge-dollar-sign"></i><span>Transaction costs</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="merry"><i data-lucide="repeat-2"></i><span>Merry-go records</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="welfare-detail"><i data-lucide="shield-alert"></i><span>Welfare detail</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="member-history"><i data-lucide="file-text"></i><span>Member financial history</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="exit-management"><i data-lucide="log-out"></i><span>Exit &amp; settlements</span></button>
+            <button class="secondary-button always-show" type="button" data-quick-view="merry-order"><i data-lucide="list-ordered"></i><span>Payout order</span></button>
+            <button class="secondary-button always-show" type="button" id="moreChangeLogin"><i data-lucide="key-round"></i><span>Change login</span></button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="changeLoginModal" hidden>
+      <form class="modal-card" id="changeLoginForm">
+        <div class="panel-head">
+          <h3>Change login</h3>
+          <button class="icon-button" type="button" id="closeChangeLogin" title="Close"><i data-lucide="x"></i></button>
+        </div>
+        <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+        <label>New username<input name="username" autocomplete="username" required /></label>
+        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="4" required /></label>
+        <label>Confirm new password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="4" required /></label>
+        <div class="form-actions modal-actions">
+          <button class="primary-button" type="submit"><i data-lucide="save"></i><span>Save login</span></button>
+          <button class="secondary-button always-show" type="button" id="cancelChangeLogin"><i data-lucide="x"></i><span>Cancel</span></button>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-backdrop" id="contributionDetailModal" hidden>
+      <section class="modal-card">
+        <div class="panel-head">
+          <h3>Contribution details</h3>
+          <button class="icon-button" type="button" id="closeContributionDetail" title="Close"><i data-lucide="x"></i></button>
+        </div>
+        <div class="detail-list" id="contributionDetailBody"></div>
+        <div class="form-actions modal-actions">
+          <button class="primary-button" type="button" id="editContributionDetail"><i data-lucide="pencil"></i><span>Edit payment</span></button>
+          <button class="secondary-button always-show" type="button" id="cancelContributionDetail"><i data-lucide="x"></i><span>Close</span></button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="memberExitModal" hidden>
+      <form class="modal-card exit-modal" id="memberExitForm">
+        <div class="panel-head">
+          <div>
+            <h3 id="memberExitTitle">Record member exit</h3>
+            <span id="memberExitSubtitle"></span>
+          </div>
+          <button class="icon-button" type="button" id="closeMemberExit" title="Close"><i data-lucide="x"></i></button>
+        </div>
+        <div class="exit-settlement" id="memberExitSettlement"></div>
+        <label>Final contribution month<input name="finalContributionMonth" type="month" required /></label>
+        <small class="field-note">The exit takes effect in the following month: <strong id="memberExitEffectiveMonth">-</strong>. This keeps the final paid month in the member's history.</small>
+        <input name="effectiveMonth" type="hidden" />
+        <label>Settlement date<input name="settlementDate" type="date" required /></label>
+        <small class="field-note">Approved set-off and write-off figures affect welfare totals from this date. Existing loan and payment records stay unchanged.</small>
+        <label>Reason for exit
+          <select name="reason">
+            <option value="Voluntary exit">Voluntary exit</option>
+            <option value="Relocation">Relocation</option>
+            <option value="Financial hardship">Financial hardship</option>
+            <option value="Membership conduct">Membership conduct</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Exit contribution option
+          <select name="exitPolicy">
+            <option value="no-refund">No refund of welfare contributions</option>
+            <option value="contributions-only">Return recorded monthly contributions only</option>
+            <option value="contributions-after-debt">Set off monthly contributions against loan debt first</option>
+            <option value="all-welfare-payments">Exceptional return of registration plus monthly contributions</option>
+            <option value="all-welfare-payments-after-debt">Exceptional set-off of registration plus monthly contributions against loan</option>
+            <option value="savings-only">Refund separately tracked savings or shares only</option>
+            <option value="surplus-share">Consider an audited non-interest surplus share</option>
+            <option value="exceptional-review">Exceptional contribution return by approval</option>
+          </select>
+        </label>
+        <label>Approved welfare return<input name="contributionReturnAmount" type="number" min="0" step="1" value="0" /></label>
+        <small class="field-note">The exceptional all-payments option can include registration. Loan interest is not returned unless the separate interest-benefit option is selected.</small>
+        <label>Interest benefit option
+          <select name="interestSharePolicy">
+            <option value="none">No interest benefit on exit</option>
+            <option value="individual-interest-divided">Member's paid interest divided by welfare members</option>
+          </select>
+        </label>
+        <label>Interest timing
+          <select name="interestShareCutoff">
+            <option value="final-contribution-month">Interest paid through the final contribution month</option>
+            <option value="settlement-date">Interest paid through the settlement date</option>
+          </select>
+        </label>
+        <label>Welfare members used to divide interest<input name="interestShareDivisor" type="number" min="1" step="1" value="1" /></label>
+        <small class="field-note">For Levy's agreed method, choose the member-interest option, choose settlement date, and enter <strong>12</strong>. The app uses only Levy's recorded interest paid, not Group-wide interest.</small>
+        <label>Default and recovery decision
+          <select name="defaultDisposition">
+            <option value="Not applicable">Not applicable</option>
+            <option value="Not declared">Not declared</option>
+            <option value="Defaulted - recovery pursued">Defaulted - recovery pursued</option>
+            <option value="Defaulted - repayment plan">Defaulted - repayment plan</option>
+            <option value="Defaulted - partial write-off">Defaulted - partial write-off</option>
+            <option value="Defaulted - full write-off">Defaulted - full write-off</option>
+          </select>
+        </label>
+        <label>Approved loan write-off, if any<input name="writeOffAmount" type="number" min="0" step="1" value="0" /></label>
+        <label>Write-off reason<input name="writeOffReason" placeholder="Committee decision, hardship, unrecoverable debt" /></label>
+        <label>Cash exit payment status
+          <select name="cashPayoutStatus">
+            <option value="not-paid">Not paid yet</option>
+            <option value="paid">Paid from welfare cash</option>
+          </select>
+        </label>
+        <small class="field-note">A paid cash exit amount reduces kit cash. Leave this as not paid when the settlement only offsets debt. The exit record preserves the original loan and payments.</small>
+        <label>Approved by<input name="approvedBy" required placeholder="Name or role" /></label>
+        <label>Reference<input name="reference" placeholder="Minutes, receipt, or decision reference" /></label>
+        <label class="wide">Notes<textarea name="notes" rows="3" placeholder="Record agreed settlement steps. Financial transactions remain unchanged."></textarea></label>
+        <section class="exit-audit" aria-label="Exit settlement history">
+          <h4>Settlement history</h4>
+          <div id="memberExitAuditTrail"></div>
+        </section>
+        <input name="memberId" type="hidden" />
+        <div class="form-actions modal-actions">
+          <button class="primary-button" type="submit"><i data-lucide="log-out"></i><span>Save exit record</span></button>
+          <button class="secondary-button always-show" type="button" id="cancelMemberExit"><i data-lucide="x"></i><span>Cancel</span></button>
+        </div>
+      </form>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
